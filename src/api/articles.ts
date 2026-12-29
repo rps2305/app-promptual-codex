@@ -193,7 +193,7 @@ export async function getArticleById(id: string): Promise<Article | null> {
 export async function searchArticles(options: SearchOptions = {}): Promise<Article[]> {
   const { query, tagIds, nsfwFilter = 'all', page = 1, limit = PAGE_LIMIT } = options;
 
-  if (!query && (!tagIds || tagIds.length === 0) && nsfwFilter === 'all') {
+  if (!options.fullCatalog && !query && (!tagIds || tagIds.length === 0) && nsfwFilter === 'all') {
     const result = await getArticles(page, limit);
     return result.data;
   }

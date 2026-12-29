@@ -13,7 +13,7 @@
         </ion-title>
       </ion-toolbar>
     </ion-header>
-    <ion-content :fullscreen="true">
+    <ion-content ref="galleryContent" :fullscreen="true">
       <ion-refresher slot="fixed" @ionRefresh="onRefresh">
         <ion-refresher-content pulling-text="Pull to refresh" refreshing-spinner="crescent" />
       </ion-refresher>
@@ -60,6 +60,7 @@
 </template>
 
 <script setup lang="ts">
+import { useGalleryScroll } from '@/composables/useGalleryScroll';
 import CuratorButton from '@/components/CuratorButton.vue';
 import { computed, onMounted } from 'vue';
 import {
@@ -78,6 +79,7 @@ import ArticleGrid from '@/components/ArticleGrid.vue';
 import ErrorState from '@/components/ErrorState.vue';
 import { useArticlesStore } from '@/stores/articles';
 
+const galleryContent = useGalleryScroll();
 const store = useArticlesStore();
 
 const favorites = computed(() => store.favoritesList);

@@ -25,15 +25,24 @@
         <h2 id="slideshow-how" class="slideshow-guide__title">How it works</h2>
         <ol class="slideshow-guide__steps">
           <li>Tap the image below to open it full screen.</li>
-          <li><strong>Swipe left</strong> for another random safe image.</li>
-          <li><strong>Swipe right</strong> for a random NSFW image. Only swipe right if you want to see adult content.</li>
+          <li><strong>Swipe left</strong> for another safe image.</li>
+          <li v-if="source === 'random'"><strong>Swipe right</strong> for a random NSFW image. Only swipe right if you want to see adult content.</li>
         </ol>
         <p class="slideshow-guide__note">
-          On a computer, use the left and right arrow keys or the buttons. Escape closes the slide show.
+          Choose Play safe to advance automatically at your preferred interval. Tap an image in the slide show to view its details. On a computer, use the left and right arrow keys or the buttons. Escape closes the slide show.
         </p>
       </section>
 
       <section class="section-pad slideshow-preview">
+        <label class="source">
+          Slide source
+          <select v-model="source" :disabled="isBusy" @change="changeSource">
+            <option value="random">Random</option>
+            <option value="favorites" :disabled="!store.favoritesList.some(item => item.imageUrl && !item.nsfw)">Favorites</option>
+            <option value="search" :disabled="!ui.filteredArticles.some(item => item.imageUrl && !item.nsfw)">Tags &amp; search results</option>
+          </select>
+        </label>
+        <p v-if="source !== 'random'">Playing safe images from this selection.</p>
         <button
           v-if="current"
           type="button"
@@ -63,7 +72,10 @@
         :article="current"
         :is-busy="isBusy"
         :message="message"
+        :upcoming="upcoming"
+        :selection="source !== 'random'"
         @close="isViewerOpen = false"
+        @details="openDetails"
         @next="showNext"
       />
     </ion-content>
@@ -71,26 +83,51 @@
 </template>
 
 <script setup lang="ts">
+import { useRouter } from 'vue-router';
 import CuratorButton from '@/components/CuratorButton.vue';
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonButtons, IonIcon } from '@ionic/vue';
 import { expandOutline } from 'ionicons/icons';
 import ErrorState from '@/components/ErrorState.vue';
 import SlideshowViewer from '@/components/SlideshowViewer.vue';
 import { createSlideshowQueues, type SlideKind } from '@/composables/useSlideshow';
+import { useUiStore } from '@/stores/ui';
 import { useArticlesStore } from '@/stores/articles';
 import type { Article } from '@/types';
 
 const SAMPLE_SIZE = 40;
 
+const router = useRouter();
 const store = useArticlesStore();
+const ui = useUiStore();
+const source = ref('random');
 const queues = createSlideshowQueues(() => store.loadRandom(SAMPLE_SIZE));
 
 const current = ref<Article | null>(null);
 const isViewerOpen = ref(false);
 const isBusy = ref(false);
 const loadFailed = ref(false);
+const upcoming = ref<string>();
 const message = ref('');
+
+watch(() => [ui.filteredArticles, store.favoritesList], () => {
+  if (source.value !== 'random' && !isViewerOpen.value) changeSource();
+});
+
+function changeSource() {
+  current.value = null;
+  loadFailed.value = false;
+  showNext();
+}
+
+function nextSelected() {
+  const pool = source.value === 'favorites' ? store.favoritesList : ui.filteredArticles;
+  const safe = pool.filter(item => item.imageUrl && !item.nsfw);
+  const index = safe.findIndex(item => item.id === current.value?.id);
+  if (!safe.length || (index === 0 && safe.length === 1)) return null;
+  upcoming.value = safe[(index + 2) % safe.length].imageUrl ?? undefined;
+  return safe[(index + 1) % safe.length];
+}
 
 async function showNext(kind: SlideKind = 'safe') {
   if (isBusy.value) {
@@ -99,12 +136,14 @@ async function showNext(kind: SlideKind = 'safe') {
   isBusy.value = true;
   message.value = '';
   try {
-    const article = await queues.next(kind);
+    const article = source.value === 'random' ? await queues.next(kind) : nextSelected();
     if (article) {
       current.value = article;
+      if (source.value === 'random') upcoming.value = queues.peekSafe()?.imageUrl ?? undefined;
       loadFailed.value = false;
     } else if (current.value) {
-      message.value = kind === 'nsfw' ? 'No NSFW image found. Try again.' : 'No image found. Try again.';
+      message.value = source.value !== 'random' ? 'No other safe images in this selection.' :
+        kind === 'nsfw' ? 'No NSFW image found. Try again.' : 'No image found. Try again.';
     } else {
       loadFailed.value = true;
     }
@@ -119,6 +158,11 @@ async function showNext(kind: SlideKind = 'safe') {
   }
 }
 
+function openDetails(id: string) {
+  isViewerOpen.value = false;
+  router.push(`/tabs/tab1/${id}`);
+}
+
 function openViewer() {
   isViewerOpen.value = true;
 }
@@ -127,6 +171,24 @@ onMounted(() => showNext('safe'));
 </script>
 
 <style scoped>
+.source {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-md);
+  font-weight: 600;
+}
+
+.source select {
+  color: var(--ion-color-primary);
+  background: var(--surface-muted);
+  border: 1px solid var(--border-subtle);
+  padding: 8px;
+  border-radius: 10px;
+  min-height: 44px;
+}
+
 .title-row {
   display: flex;
   align-items: center;

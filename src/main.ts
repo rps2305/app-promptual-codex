@@ -1,4 +1,4 @@
-import { createApp } from 'vue'
+import { createApp, watch } from 'vue'
 import App from './App.vue'
 import router from './router';
 import pinia from './stores';
@@ -30,7 +30,7 @@ import '@ionic/vue/css/display.css';
 
 /* @import '@ionic/vue/css/palettes/dark.always.css'; */
 /* @import '@ionic/vue/css/palettes/dark.class.css'; */
-import '@ionic/vue/css/palettes/dark.system.css';
+import '@ionic/vue/css/palettes/dark.class.css';
 
 /* Theme variables */
 import './theme/variables.css';
@@ -54,7 +54,15 @@ const app = createApp(App)
 
 if (typeof window !== 'undefined') {
   useArticlesStore(pinia).loadFavorites();
-  useUiStore(pinia).loadRecentSearches();
+  const ui = useUiStore(pinia);
+  ui.loadRecentSearches();
+  const scheme = window.matchMedia('(prefers-color-scheme: dark)');
+  const applyTheme = () => {
+    document.documentElement.classList.toggle('ion-palette-dark',
+      ui.theme === 'dark' || (ui.theme === 'system' && scheme.matches));
+  };
+  scheme.addEventListener('change', applyTheme);
+  watch(() => ui.theme, applyTheme, { immediate: true });
 }
 
 router.isReady().then(() => {

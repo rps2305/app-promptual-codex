@@ -1,35 +1,29 @@
 <template>
-  <ion-grid>
-    <ion-row>
-      <ion-col
-        v-for="article in articles"
-        :key="article.id"
-        size="12"
-        size-md="6"
-        size-lg="4"
-      >
-        <ArticleCard
-          :article="article"
-          :to="`/tabs/tab1/${article.id}`"
-          viewer
-          @toggle-favorite="onToggleFavorite"
-          @view="openViewer"
-        />
-      </ion-col>
-
-      <template v-if="isLoading">
-        <ion-col
-          v-for="index in 6"
-          :key="`skeleton-${index}`"
-          size="12"
-          size-md="6"
-          size-lg="4"
-        >
-          <LoadingSkeleton />
-        </ion-col>
-      </template>
-    </ion-row>
-  </ion-grid>
+  <div v-if="articles.length" class="view-options section-pad">
+    <button v-if="surprise" type="button" @click="surpriseMe">Surprise me</button>
+    <button type="button" :aria-pressed="ui.compact" @click="ui.toggleCompact">
+      <ion-icon :icon="gridOutline" aria-hidden="true" /> Compact
+    </button>
+  </div>
+  <div ref="grid" class="article-grid" :class="{ masonry: !!observer }">
+    <button v-if="showTop" type="button" aria-label="Back to top" class="back-top" @click="scrollToTop">
+      <ion-icon :icon="arrowUpOutline" aria-hidden="true" />
+    </button>
+    <ArticleCard
+      v-for="article in articles"
+      :key="article.id"
+      :article="article"
+      :to="`/tabs/tab1/${article.id}`"
+      v-measure
+      :compact="ui.compact"
+      :viewer="viewer"
+      @toggle-favorite="onToggleFavorite"
+      @view="openViewer"
+    />
+    <template v-if="isLoading">
+      <LoadingSkeleton v-measure v-for="index in 6" :key="`skeleton-${index}`" />
+    </template>
+  </div>
 
   <ImageViewer
     :is-open="viewerId !== null"
@@ -63,13 +57,16 @@
 
   <div v-if="!hasMore && articles.length > 0" class="end-message">
     <p>You are caught up.</p>
+    <slot name="end-actions" />
     <ion-button fill="clear" @click="scrollToTop">Return to top</ion-button>
   </div>
 </template>
 
 <script setup lang="ts">
-import { IonButton, IonCol, IonGrid, IonInfiniteScroll, IonInfiniteScrollContent, IonRow, IonToast } from '@ionic/vue';
-import { computed, ref, watch } from 'vue';
+import { useUiStore } from '@/stores/ui';
+import { arrowUpOutline, gridOutline } from 'ionicons/icons';
+import { IonIcon, IonButton, IonInfiniteScroll, IonInfiniteScrollContent, IonToast } from '@ionic/vue';
+import { computed, onMounted, onUnmounted, ref, watch, type ObjectDirective } from 'vue';
 import ArticleCard from './ArticleCard.vue';
 import ImageViewer from './ImageViewer.vue';
 import LoadingSkeleton from './LoadingSkeleton.vue';
@@ -77,12 +74,51 @@ import type { Article } from '../types';
 
 interface Props {
   articles: Article[];
+  viewer?: boolean;
+  surprise?: boolean;
   hasMore: boolean;
   isLoading: boolean;
   loadMore: () => void;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), { viewer: true });
+const ui = useUiStore();
+const grid = ref<HTMLElement>();
+const showTop = ref(false);
+let scroller: HTMLElement | undefined;
+
+function updateTop() {
+  showTop.value = !!scroller && scroller.scrollTop > scroller.clientHeight;
+}
+
+onMounted(async () => {
+  scroller = await grid.value?.closest('ion-content')?.getScrollElement?.();
+  if (grid.value) scroller?.addEventListener('scroll', updateTop, { passive: true });
+});
+onUnmounted(() => {
+  scroller?.removeEventListener('scroll', updateTop);
+  observer?.disconnect();
+});
+
+// Measure intrinsic heights, keeping DOM and keyboard order stable as pages append.
+const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(entries => {
+  for (const entry of entries) {
+    const height = entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height + 2;
+    if (height > 0) {
+      (entry.target as HTMLElement).style.gridRowEnd = `span ${Math.ceil((height + 10) / 8)}`;
+    }
+  }
+});
+const vMeasure: ObjectDirective<HTMLElement> = {
+  mounted: el => observer?.observe(el),
+  unmounted: el => observer?.unobserve(el)
+};
+
+function surpriseMe() {
+  const choices = props.articles.filter(item => item.imageUrl);
+  const pick = choices[Math.floor(Math.random() * choices.length)];
+  if (pick) openViewer(pick.id);
+}
 
 const emit = defineEmits<{
   toggleFavorite: [articleId: string];
@@ -143,21 +179,86 @@ function onToggleFavorite(articleId: string) {
   emit('toggleFavorite', articleId);
 }
 
-function scrollToTop() {
-  const activeContent = document.querySelector(
-    'ion-router-outlet .ion-page:not(.ion-page-hidden) ion-content'
-  ) as HTMLIonContentElement | null;
-
-  if (activeContent?.scrollToTop) {
-    activeContent.scrollToTop(500);
-    return;
-  }
-
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+function scrollToTop(event: MouseEvent) {
+  const button = event.currentTarget as HTMLElement;
+  button.closest('ion-content')?.scrollToTop(500);
 }
 </script>
 
 <style scoped>
+.article-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
+  column-gap: 10px;
+  padding: 10px;
+  align-items: start;
+}
+
+.article-grid.masonry {
+  grid-auto-rows: 8px;
+}
+
+.masonry > :not(.back-top) {
+  grid-row-end: span 60;
+}
+
+.article-grid > .loading-skeleton {
+  height: auto;
+}
+
+.view-options {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.view-options button, .back-top {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ion-color-primary);
+  background: var(--surface-muted);
+}
+
+.view-options [aria-pressed="true"], .back-top {
+  color: var(--color--on-accent);
+  background: var(--ion-color-primary);
+}
+
+.back-top {
+  position: fixed;
+  bottom: calc(82px + env(safe-area-inset-bottom));
+  right: var(--space-md);
+  z-index: 4;
+  border-radius: 50%;
+  font-size: 20px;
+  width: 46px;
+  height: 46px;
+  box-shadow: var(--shadow-md);
+}
+
+@media (min-width: 768px) {
+  .article-grid { --columns: 2; }
+}
+
+@media (min-width: 1024px) and (orientation: landscape) {
+  .article-grid { --columns: 3; }
+}
+
+@media (min-width: 1280px) {
+  .article-grid { --columns: 4; }
+}
+
+@media (min-width: 1800px) {
+  .article-grid { --columns: 6; }
+}
+
 .end-message {
   text-align: center;
   padding: var(--space-xl) var(--page-gutter) calc(var(--space-2xl) + env(safe-area-inset-bottom));

@@ -14,6 +14,28 @@ function normalizeQuery(value: string) {
 }
 
 export const useUiStore = defineStore('ui', () => {
+  const theme = ref('system');
+  const compact = ref(false);
+  try {
+    const savedTheme = localStorage.getItem('promptual:theme');
+    if (savedTheme === 'light' || savedTheme === 'dark') theme.value = savedTheme;
+    compact.value = localStorage.getItem('promptual:compact') === 'true';
+  } catch { /* Storage is optional in private browsing. */ }
+
+  function setTheme(value: string) {
+    theme.value = value;
+    try {
+      localStorage.setItem('promptual:theme', value);
+    } catch { /* Keep the in-memory preference. */ }
+  }
+
+  function toggleCompact() {
+    compact.value = !compact.value;
+    try {
+      localStorage.setItem('promptual:compact', String(compact.value));
+    } catch { /* Keep the in-memory preference. */ }
+  }
+
   const query = ref('');
   const selectedTagIds = ref<string[]>([]);
   const DEFAULT_NSFW_FILTER: NsfwFilter = 'safe';
@@ -138,7 +160,7 @@ export const useUiStore = defineStore('ui', () => {
 
     const queryString = currentQuery.toString();
     const newPath = queryString ? `${window.location.pathname}?${queryString}` : window.location.pathname;
-    window.history.replaceState({}, '', newPath);
+    window.history.replaceState(window.history.state, '', newPath);
   }
 
   function loadFromUrlParams() {
@@ -161,6 +183,10 @@ export const useUiStore = defineStore('ui', () => {
   }
 
   return {
+    theme,
+    setTheme,
+    compact,
+    toggleCompact,
     query,
     selectedTagIds,
     nsfwFilter,

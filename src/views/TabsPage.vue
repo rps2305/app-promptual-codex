@@ -60,8 +60,8 @@ function goToTab(path: string) {
   grid-template-columns: repeat(5, 1fr);
   min-height: calc(64px + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
-  background: var(--surface);
-  border-top: 1px solid var(--color--gray-95);
+  background: var(--ion-card-background);
+  border-top: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-nav);
 }
 
@@ -75,7 +75,7 @@ function goToTab(path: string) {
   padding: 6px 4px;
   border: 0;
   background: transparent;
-  color: var(--color--gray-5);
+  color: var(--text-muted);
   font: inherit;
   font-size: 0.85rem;
   font-weight: 600;
@@ -85,6 +85,17 @@ function goToTab(path: string) {
 
 .app-tab-nav__button ion-icon {
   font-size: 22px;
+  padding: 4px 15px;
+  border-radius: 10px;
+}
+
+.app-tab-nav__button:hover ion-icon {
+  background: var(--surface-muted);
+}
+
+.app-tab-nav__button.app-tab-nav__button--active ion-icon {
+  background: var(--brand-clay);
+  color: var(--color--gold);
 }
 
 .app-tab-nav__button--active {

@@ -43,5 +43,5 @@ export function createSlideshowQueues(
     return article;
   }
 
-  return { next };
+  return { next, peekSafe: () => queues.safe[0] };
 }

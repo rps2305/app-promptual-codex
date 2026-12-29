@@ -64,7 +64,7 @@ function setNsfwFilter(value: NsfwFilterValue) {
   margin: 0;
   padding: var(--space-sm);
   border: 1px solid var(--color--gray-85);
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--surface);
   box-shadow: var(--shadow-sm);
 }
@@ -98,7 +98,7 @@ function setNsfwFilter(value: NsfwFilterValue) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--surface-muted);
 }
 
@@ -108,7 +108,7 @@ function setNsfwFilter(value: NsfwFilterValue) {
   min-width: 0;
   min-height: 44px;
   place-items: center;
-  border-radius: 6px;
+  border-radius: 10px;
   color: var(--color--gray-5);
   cursor: pointer;
   font-weight: 700;
@@ -118,7 +118,7 @@ function setNsfwFilter(value: NsfwFilterValue) {
 }
 
 .nsfw-filter__option--selected {
-  background: var(--color--gray-5);
+  background: var(--ion-color-primary);
   color: var(--color--on-accent);
   box-shadow: 0 1px 3px var(--shadow--strong);
 }
@@ -150,7 +150,7 @@ function setNsfwFilter(value: NsfwFilterValue) {
 }
 
 .nsfw-filter__option--selected:hover {
-  background: var(--color--gray-5);
+  background: var(--ion-color-primary-shade);
 }
 
 @media (max-width: 420px) {

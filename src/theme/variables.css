@@ -39,6 +39,7 @@
 }
 
 :root {
+  color-scheme: light;
   --space-2xs: 4px;
   --space-xs: 8px;
   --space-sm: 12px;
@@ -48,26 +49,23 @@
   --space-2xl: 48px;
   --page-gutter: clamp(16px, 5vw, 28px);
   --content-max: 1120px;
-  --surface: hsl(var(--color--gray-hue), 18%, 99%);
-  --surface-muted: hsl(var(--color--gray-hue), 18%, 96%);
-  --text-muted: hsl(var(--color--gray-hue), 12%, 42%);
-  --text-soft: hsl(var(--color--gray-hue), 12%, 44%);
-  --border-subtle: hsl(var(--color--gray-hue), 16%, 90%);
-  --shadow-sm: 0 1px 2px rgba(18, 24, 31, 0.08);
-  --shadow-md: 0 12px 30px rgba(18, 24, 31, 0.12);
-  --shadow-nav: 0 -6px 16px rgba(18, 24, 31, 0.06);
-  --shadow--soft: rgba(18, 24, 31, 0.14);
-  --shadow--strong: rgba(18, 24, 31, 0.2);
-  --shadow--install-prompt: rgba(18, 24, 31, 0.1);
-  --color--primary-hue: 202;
-  --color--primary-saturation: 79%;
-  --color--primary-lightness: 38;
-  --color--primary-50: hsl(var(--color--primary-hue), var(--color--primary-saturation), calc(1% * var(--color--primary-lightness)));
-  --color--primary-60: hsl(var(--color--primary-hue), var(--color--primary-saturation), calc(1% * (var(--color--primary-lightness) + (0.24 * (100 - var(--color--primary-lightness))))));
-  --color--primary-80: hsl(var(--color--primary-hue), var(--color--primary-saturation), calc(1% * (var(--color--primary-lightness) + (0.85 * (100 - var(--color--primary-lightness))))));
-  --color--gray-hue: 201;
+  --surface: #fcf8f2;
+  --surface-muted: #f2e7db;
+  --text-muted: #695349;
+  --text-soft: #765f54;
+  --border-subtle: #e6d7c8;
+  --shadow-sm: 0 1px 2px rgba(68, 34, 20, 0.08);
+  --shadow-md: 0 12px 30px rgba(68, 34, 20, 0.12);
+  --shadow-nav: 0 -6px 16px rgba(68, 34, 20, 0.06);
+  --shadow--soft: rgba(68, 34, 20, 0.14);
+  --shadow--strong: rgba(68, 34, 20, 0.2);
+  --shadow--install-prompt: rgba(68, 34, 20, 0.1);
+  --brand-clay: #8c3a28;
+  --brand-cream: #f5efe5;
+  --color--primary-50: var(--color--terracotta);
+  --color--gray-hue: 21;
   --color--gray-saturation: 15%;
-  --color--gray-5: hsl(var(--color--gray-hue), var(--color--gray-saturation), 5%);
+  --color--gray-5: #301d17;
   --color--gray-20: hsl(var(--color--gray-hue), var(--color--gray-saturation), 20%);
   --color--gray-45: hsl(var(--color--gray-hue), var(--color--gray-saturation), 45%);
   --color--gray-85: hsl(var(--color--gray-hue), var(--color--gray-saturation), 85%);
@@ -76,9 +74,9 @@
   --color--gray-100: hsl(var(--color--gray-hue), var(--color--gray-saturation), 97%);
   --color--gold: #fdca40;
   --color--red: hsl(10, 80%, 42%);
-  --color--terracotta: hsl(12, 56%, 40%);
+  --color--terracotta: var(--brand-clay);
   --color--terracotta-light: hsl(12, 54%, 50%);
-  --color--on-accent: hsl(var(--color--gray-hue), 20%, 99%);
+  --color--on-accent: #fffaf3;
   --color--focus-ring: var(--color--primary-50);
   --color--image-inset: hsla(var(--color--gray-hue), 20%, 99%, 0.26);
   --viewer-background: hsl(var(--color--gray-hue), 18%, 4%);
@@ -89,11 +87,11 @@
   --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
 
   --ion-color-primary: var(--color--primary-50);
-  --ion-color-primary-rgb: 20, 117, 173;
+  --ion-color-primary-rgb: 140, 58, 40;
   --ion-color-primary-contrast: var(--color--on-accent);
-  --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: var(--color--primary-60);
-  --ion-color-primary-tint: var(--color--primary-80);
+  --ion-color-primary-contrast-rgb: 255, 250, 243;
+  --ion-color-primary-shade: #773121;
+  --ion-color-primary-tint: #a24732;
 
   --ion-color-secondary: var(--color--gold);
   --ion-color-secondary-rgb: 253, 202, 64;
@@ -109,48 +107,51 @@
   --ion-color-tertiary-shade: #2a2e31;
   --ion-color-tertiary-tint: #44484b;
 
+  --ion-background-color: var(--surface);
+  --ion-card-background: #fffdf9;
+  --ion-color-medium: var(--text-muted);
   --ion-font-family: metropolis, sans-serif;
   --ion-text-color: var(--color--gray-5);
   --ion-font-size: 16px;
   --ion-line-height: 1.6875rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --surface: hsl(var(--color--gray-hue), 18%, 7%);
-    --surface-muted: hsl(var(--color--gray-hue), 16%, 12%);
-    --text-muted: hsl(var(--color--gray-hue), 14%, 78%);
-    --text-soft: hsl(var(--color--gray-hue), 12%, 68%);
-    --border-subtle: hsl(var(--color--gray-hue), 14%, 24%);
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.34);
-    --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.42);
-    --shadow--soft: rgba(0, 0, 0, 0.36);
-    --shadow--strong: rgba(0, 0, 0, 0.52);
-    --shadow--install-prompt: rgba(0, 0, 0, 0.38);
-    --color--gray-5: hsl(var(--color--gray-hue), 18%, 96%);
-    --color--gray-20: hsl(var(--color--gray-hue), 16%, 84%);
-    --color--gray-45: hsl(var(--color--gray-hue), 12%, 70%);
-    --color--gray-85: hsl(var(--color--gray-hue), 14%, 28%);
-    --color--gray-90: hsl(var(--color--gray-hue), 14%, 20%);
-    --color--gray-95: hsl(var(--color--gray-hue), 14%, 16%);
-    --color--gray-100: hsl(var(--color--gray-hue), 14%, 12%);
-    --color--primary-lightness: 62;
-    --ion-color-primary-rgb: 82, 179, 235;
-    --color--red: hsl(8, 85%, 62%);
-    --shadow-nav: 0 -6px 16px rgba(0, 0, 0, 0.3);
-    --color--terracotta: hsl(16, 72%, 68%);
-    --color--terracotta-light: hsl(16, 78%, 74%);
-    --color--on-accent: hsl(var(--color--gray-hue), 18%, 6%);
-    --color--image-inset: hsla(var(--color--gray-hue), 16%, 96%, 0.22);
-    --ion-background-color: var(--surface);
-    --ion-text-color: var(--color--gray-5);
-    --ion-item-background: var(--surface);
-    --ion-card-background: var(--surface);
-    --ion-toolbar-background: var(--surface);
-    --ion-tab-bar-background: var(--surface);
-    --ion-color-secondary-contrast: hsl(var(--color--gray-hue), 18%, 6%);
-    color-scheme: dark;
-  }
+:root.ion-palette-dark {
+  --surface: #1b1513;
+  --surface-muted: #352823;
+  --text-muted: #d7c3b8;
+  --text-soft: #c5ada1;
+  --border-subtle: #523d34;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.34);
+  --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.42);
+  --shadow--soft: rgba(0, 0, 0, 0.36);
+  --shadow--strong: rgba(0, 0, 0, 0.52);
+  --shadow--install-prompt: rgba(0, 0, 0, 0.38);
+  --color--gray-5: #f5efe5;
+  --color--gray-20: hsl(var(--color--gray-hue), 16%, 84%);
+  --color--gray-45: hsl(var(--color--gray-hue), 12%, 70%);
+  --color--gray-85: hsl(var(--color--gray-hue), 14%, 28%);
+  --color--gray-90: hsl(var(--color--gray-hue), 14%, 20%);
+  --color--gray-95: hsl(var(--color--gray-hue), 14%, 16%);
+  --color--gray-100: hsl(var(--color--gray-hue), 14%, 12%);
+  --ion-color-primary-rgb: 255, 171, 142;
+  --color--red: hsl(8, 85%, 62%);
+  --shadow-nav: 0 -6px 16px rgba(0, 0, 0, 0.3);
+  --color--terracotta: #ffab8e;
+  --color--terracotta-light: hsl(16, 78%, 74%);
+  --color--on-accent: #301d17;
+  --color--image-inset: hsla(var(--color--gray-hue), 16%, 96%, 0.22);
+  --ion-background-color: var(--surface);
+  --ion-text-color: var(--color--gray-5);
+  --ion-item-background: var(--surface);
+  --ion-card-background: #281e1a;
+  --ion-color-primary-contrast-rgb: 48, 29, 23;
+  --ion-color-primary-shade: #eb9578;
+  --ion-color-primary-tint: #ffbba4;
+  --ion-toolbar-background: var(--surface);
+  --ion-tab-bar-background: var(--surface);
+  --ion-color-secondary-contrast: hsl(var(--color--gray-hue), 18%, 6%);
+  color-scheme: dark;
 }
 
 body {
@@ -167,9 +168,20 @@ ion-content {
 }
 
 ion-toolbar {
-  --background: var(--surface);
-  --border-color: var(--color--gray-95);
-  --color: var(--color--gray-5);
+  --background: var(--brand-clay);
+  --border-color: transparent;
+  --color: var(--brand-cream);
+  --ion-toolbar-color: var(--brand-cream);
+  --ion-color-primary: var(--color--gold);
+  --ion-color-primary-rgb: 253, 202, 64;
+}
+
+ion-toolbar ion-buttons {
+  color: var(--brand-cream);
+}
+
+ion-header.header-md {
+  box-shadow: var(--shadow-sm);
 }
 
 ion-title {
@@ -186,10 +198,9 @@ ion-title {
 }
 
 .title-logo {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border-radius: 7px;
-  box-shadow: var(--shadow-sm);
   box-sizing: border-box;
   object-fit: cover;
 }
@@ -233,7 +244,7 @@ ion-tab-button ion-icon {
 .page-heading {
   margin: 0;
   max-width: 680px;
-  color: var(--color--gray-5);
+  color: var(--color--terracotta);
   font-family: Lora, georgia, serif;
   font-size: clamp(1.65rem, 7vw, 2.4rem);
   font-weight: 700;
@@ -259,6 +270,9 @@ ion-tab-button ion-icon {
 }
 
 ion-button {
+  --border-radius: 10px;
+  text-transform: none;
+  letter-spacing: normal;
   min-width: 0;
 }
 

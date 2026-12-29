@@ -129,6 +129,16 @@
         </ion-card>
       </section>
 
+      <section v-if="related.length" class="detail-section">
+        <h2>Similar images</h2>
+        <div class="related">
+          <router-link v-for="item in related" :key="item.id" :to="`/tabs/tab1/${item.id}`">
+            <img :src="item.imageUrl ?? ''" :alt="item.title" loading="lazy" />
+            <span>{{ item.title }}</span>
+          </router-link>
+        </div>
+      </section>
+
       <ErrorState
         v-if="error && !loading"
         :error="error"
@@ -201,6 +211,7 @@ import ErrorState from '@/components/ErrorState.vue';
 import NsfwFlagButton from '@/components/NsfwFlagButton.vue';
 import DeleteArticleButton from '@/components/DeleteArticleButton.vue';
 import { useArticlesStore } from '@/stores/articles';
+import { relatedImages } from '@/composables/gallery';
 import { useUiStore } from '@/stores/ui';
 import { createSwipeTracker } from '@/utils/swipe';
 
@@ -217,6 +228,7 @@ const galleryArticles = computed(() => {
   if (uiStore.nsfwFilter === 'nsfw') return all.filter((item) => item.nsfw);
   return all;
 });
+const related = computed(() => article.value ? relatedImages(article.value, galleryArticles.value) : []);
 const viewerId = ref<string | null>(null);
 function neighborOf(id: string, step: 1 | -1) {
   const index = galleryArticles.value.findIndex((item) => item.id === id);
@@ -465,6 +477,28 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.related {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
+  gap: var(--space-sm);
+}
+
+.related a {
+  color: var(--ion-color-primary);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.related img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: var(--space-xs);
+}
+
 .detail-hero {
   width: 100%;
   max-width: 900px;

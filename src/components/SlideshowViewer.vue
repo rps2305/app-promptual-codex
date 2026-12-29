@@ -8,19 +8,34 @@
       @pointerup="onPointerUp"
       @pointercancel="startPoint = null"
     >
-      <img
+      <button
         v-if="article?.imageUrl"
-        :key="article.id"
-        :src="article.imageUrl"
-        :alt="article.title"
-        class="slideshow__image"
-        draggable="false"
-      />
+        type="button"
+        class="slideshow__details"
+        :aria-label="`View details for ${article.title}`"
+        @click="openDetails"
+      >
+        <img
+          :key="article.id"
+          :src="article.imageUrl"
+          :alt="article.title"
+          class="slideshow__image"
+          draggable="false"
+        />
+      </button>
 
       <div class="slideshow__top" :class="{ 'slideshow__controls--dim': isDimmed }">
         <button type="button" class="slideshow__close" aria-label="Close slide show" @click="emit('close')">
           <ion-icon aria-hidden="true" :icon="closeOutline" />
         </button>
+        <div class="slideshow__playback">
+          <button type="button" class="slideshow__action" :aria-pressed="playing" @click="playing = !playing">
+            {{ playing ? 'Pause' : 'Play safe' }}
+          </button>
+          <select v-model.number="seconds" aria-label="Seconds per slide">
+            <option v-for="value in [5, 10, 15, 30]" :key="value" :value="value">{{ value }}s</option>
+          </select>
+        </div>
         <span v-if="article?.nsfw" class="slideshow__badge">NSFW</span>
       </div>
 
@@ -31,9 +46,9 @@
         <div class="slideshow__actions">
           <button type="button" class="slideshow__action" :disabled="isBusy" @click="emit('next', 'safe')">
             <ion-icon aria-hidden="true" :icon="arrowBackOutline" />
-            Safe image
+            {{ selection ? 'Next image' : 'Safe image' }}
           </button>
-          <button type="button" class="slideshow__action" :disabled="isBusy" @click="emit('next', 'nsfw')">
+          <button v-if="!selection" type="button" class="slideshow__action" :disabled="isBusy" @click="emit('next', 'nsfw')">
             NSFW image
             <ion-icon aria-hidden="true" :icon="arrowForwardOutline" />
           </button>
@@ -55,12 +70,40 @@ const props = defineProps<{
   article: Article | null;
   isBusy: boolean;
   message: string;
+  upcoming?: string;
+  selection?: boolean;
 }>();
 
 const emit = defineEmits<{
   close: [];
+  details: [id: string];
   next: [kind: SlideKind];
 }>();
+
+const seconds = ref(10);
+const playing = ref(false);
+const visible = ref(!document.hidden);
+function updateVisibility() {
+  visible.value = !document.hidden;
+}
+onMounted(() => document.addEventListener('visibilitychange', updateVisibility));
+onUnmounted(() => document.removeEventListener('visibilitychange', updateVisibility));
+
+watch(() => props.isOpen, open => {
+  if (!open) playing.value = false;
+});
+
+watch(() => [playing.value, seconds.value, visible.value, props.isOpen, props.isBusy,
+  props.article?.id, props.message, props.upcoming], (_, __, cleanup) => {
+  if (!playing.value || !visible.value || !props.isOpen || props.isBusy) return;
+  if (props.message) {
+    playing.value = false;
+    return;
+  }
+  if (props.upcoming) new Image().src = props.upcoming;
+  const timer = setTimeout(() => emit('next', 'safe'), seconds.value * 1000);
+  cleanup(() => clearTimeout(timer));
+});
 
 const DIM_AFTER_MS = 3000;
 
@@ -76,7 +119,16 @@ function wake() {
   }
 }
 
+let swiped = false;
+
+function openDetails(event: MouseEvent) {
+  if (props.article && !props.isBusy && (!swiped || event.detail === 0)) {
+    emit('details', props.article.id);
+  }
+}
+
 function onPointerDown(event: PointerEvent) {
+  swiped = false;
   wake();
   startPoint.value = { x: event.clientX, y: event.clientY };
 }
@@ -89,7 +141,8 @@ function onPointerUp(event: PointerEvent) {
   }
   const kind = swipeDirection(event.clientX - start.x, event.clientY - start.y);
   if (kind) {
-    emit('next', kind);
+    swiped = true;
+    emit('next', props.selection ? 'safe' : kind);
   }
 }
 
@@ -104,7 +157,7 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key === 'ArrowLeft') {
     emit('next', 'safe');
   } else if (event.key === 'ArrowRight') {
-    emit('next', 'nsfw');
+    emit('next', props.selection ? 'safe' : 'nsfw');
   } else if (event.key === 'Escape') {
     emit('close');
   }
@@ -138,9 +191,15 @@ onUnmounted(() => {
   user-select: none;
 }
 
-.slideshow__image {
+.slideshow__details {
   position: absolute;
   inset: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.slideshow__image {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -156,6 +215,23 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
 }
+
+.slideshow__playback {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.slideshow__playback select {
+  border: none;
+  background: var(--viewer-overlay);
+  color: var(--viewer-text);
+  border-radius: 24px;
+  padding-inline: 8px;
+  color-scheme: dark;
+}
+
+.slideshow__top { gap: 6px; }
 
 .slideshow__close,
 .slideshow__action {

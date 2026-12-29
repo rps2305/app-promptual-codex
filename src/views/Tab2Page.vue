@@ -13,7 +13,7 @@
         </ion-title>
       </ion-toolbar>
     </ion-header>
-    <ion-content :fullscreen="true">
+    <ion-content ref="galleryContent" :fullscreen="true">
       <ion-refresher slot="fixed" @ionRefresh="onRefresh">
         <ion-refresher-content pulling-text="Pull to refresh" refreshing-spinner="crescent" />
       </ion-refresher>
@@ -50,9 +50,31 @@
           :nsfw-filter="uiStore.nsfwFilter"
           @toggle-tag="uiStore.toggleTag"
           @nsfw-filter-change="uiStore.setNsfwFilter"
-          @clear-all="uiStore.clearAllFilters"
+          @clear-all="clearFilters"
         />
       </div>
+
+      <details class="section-pad more-filters">
+        <summary>Model, shape and date{{ extraFilters ? ' · Active' : '' }}</summary>
+        <div>
+          <label>AI model
+            <select v-model="model">
+              <option value="">All models</option>
+              <option v-for="[id, name] in models" :key="id" :value="id">{{ name }}</option>
+            </select>
+          </label>
+          <label>Image shape
+            <select v-model="shape">
+              <option value="">All shapes</option>
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+              <option value="square">Square</option>
+            </select>
+          </label>
+          <label>Published since <input v-model="since" type="date" /></label>
+        </div>
+        <ion-button v-if="extraFilters" fill="clear" @click="clearFilters">Clear filters</ion-button>
+      </details>
 
       <section class="search-meta section-pad">
         <ion-text v-if="showResultCount" class="result-count">{{ resultSummary }}</ion-text>
@@ -85,45 +107,27 @@
       <section v-else-if="showNoMatches" class="empty-state section-pad">
         <h2>No matches found</h2>
         <p>Try fewer words, remove a tag, or clear all filters.</p>
-        <ion-button fill="outline" size="small" @click="uiStore.clearAllFilters">
+        <ion-button fill="outline" size="small" @click="clearFilters">
           Clear filters
         </ion-button>
       </section>
 
-      <ion-grid v-else>
-        <ion-row>
-          <ion-col
-            v-for="article in displayedArticles"
-            :key="article.id"
-            size="12"
-            size-md="6"
-            size-lg="4"
-          >
-            <ArticleCard
-              :article="article"
-              :to="`/tabs/tab1/${article.id}`"
-              @toggle-favorite="onToggleFavorite"
-            />
-          </ion-col>
-
-          <template v-if="uiStore.isLoading && !filteredArticles.length">
-            <ion-col
-              v-for="index in 6"
-              :key="`skeleton-${index}`"
-              size="12"
-              size-md="6"
-              size-lg="4"
-            >
-              <LoadingSkeleton />
-            </ion-col>
-          </template>
-        </ion-row>
-      </ion-grid>
+      <ArticleGrid
+        v-else
+        :articles="displayedArticles"
+        :has-more="filteredArticles.length > limit"
+        :is-loading="uiStore.isLoading && !filteredArticles.length"
+        :load-more="() => limit += pageSize"
+        :viewer="false"
+        @toggle-favorite="onToggleFavorite"
+      />
     </ion-content>
   </ion-page>
 </template>
 
 <script setup lang="ts">
+import { useGalleryScroll } from '@/composables/useGalleryScroll';
+import { matchesArtwork } from '@/composables/gallery';
 import CuratorButton from '@/components/CuratorButton.vue';
 import { computed, onMounted, ref, onUnmounted, watch } from 'vue';
 import {
@@ -133,9 +137,6 @@ import {
   IonToolbar,
   IonTitle,
   IonContent,
-  IonGrid,
-  IonRow,
-  IonCol,
   IonText,
   IonButton,
   IonRefresher,
@@ -143,31 +144,57 @@ import {
 } from '@ionic/vue';
 import SearchBar from '@/components/SearchBar.vue';
 import TagFilter from '@/components/TagFilter.vue';
-import ArticleCard from '@/components/ArticleCard.vue';
-import LoadingSkeleton from '@/components/LoadingSkeleton.vue';
+import ArticleGrid from '@/components/ArticleGrid.vue';
 import ErrorState from '@/components/ErrorState.vue';
 import { useArticlesStore } from '@/stores/articles';
 import { useUiStore } from '@/stores/ui';
 import { searchArticles } from '@/api/articles';
 import type { Article, Tag } from '@/types';
 
+const galleryContent = useGalleryScroll();
 const articlesStore = useArticlesStore();
 const uiStore = useUiStore();
-const filteredArticles = ref<Article[]>([]);
+const resultsPool = ref<Article[]>([]);
+const model = ref('');
+const shape = ref('');
+const since = ref('');
+const pageSize = 36;
+const limit = ref(pageSize);
+const extraFilters = computed(() => !!(model.value || shape.value || since.value));
+const active = computed(() => uiStore.hasFilters || extraFilters.value);
+const models = computed(() => {
+  const options = new Map<string, string>();
+  for (const item of [...articlesStore.articles, ...resultsPool.value]) {
+    if (item.model) options.set(item.model.id, item.model.name);
+  }
+  return [...options].sort((a, b) => a[1].localeCompare(b[1]));
+});
+const filteredArticles = computed(() => resultsPool.value.filter(item =>
+  matchesArtwork(item, model.value, shape.value, since.value)
+));
+watch(filteredArticles, items => {
+  limit.value = pageSize;
+  uiStore.setFilteredArticles(items);
+});
+
+function clearFilters() {
+  model.value = shape.value = since.value = '';
+  uiStore.clearAllFilters();
+}
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 let searchRequestId = 0;
 const starterSearches = ['portrait', 'forest', 'abstract'];
 
 const displayedArticles = computed(() => {
   const favoriteIds = new Set(articlesStore.favoriteIds);
-  return filteredArticles.value.map(article => ({
+  return filteredArticles.value.slice(0, limit.value).map(article => ({
     ...article,
     isFavorite: favoriteIds.has(article.id)
   }));
 });
 
 const showResultCount = computed(() => {
-  return uiStore.hasFilters || filteredArticles.value.length > 0;
+  return active.value || filteredArticles.value.length > 0;
 });
 
 const resultSummary = computed(() => {
@@ -176,11 +203,11 @@ const resultSummary = computed(() => {
 });
 
 const showInitialState = computed(() => {
-  return !uiStore.isLoading && !uiStore.hasFilters && filteredArticles.value.length === 0;
+  return !uiStore.isLoading && !active.value && filteredArticles.value.length === 0;
 });
 
 const showNoMatches = computed(() => {
-  return !uiStore.isLoading && uiStore.hasFilters && filteredArticles.value.length === 0;
+  return !uiStore.isLoading && active.value && filteredArticles.value.length === 0;
 });
 
 const searchError = computed(() => {
@@ -218,17 +245,17 @@ async function performSearch() {
     const results = await searchArticles({
       query: uiStore.query || undefined,
       tagIds: uiStore.selectedTagIds.length > 0 ? uiStore.selectedTagIds : undefined,
+      fullCatalog: extraFilters.value,
       nsfwFilter: uiStore.nsfwFilter
     });
 
     if (requestId === searchRequestId) {
-      filteredArticles.value = results;
-      uiStore.setFilteredArticles(results);
+      resultsPool.value = results;
     }
   } catch (err) {
     if (requestId === searchRequestId) {
       uiStore.setError(err instanceof Error ? err.message : 'Search failed');
-      filteredArticles.value = [];
+      resultsPool.value = [];
     }
   } finally {
     if (requestId === searchRequestId) {
@@ -264,20 +291,23 @@ async function onRefresh(event: CustomEvent) {
 }
 
 function debouncedSearch() {
+  searchRequestId++;
+  uiStore.setLoading(false);
+  uiStore.setError(null);
   if (debounceTimer) {
     clearTimeout(debounceTimer);
   }
   debounceTimer = setTimeout(() => {
-    if (uiStore.hasFilters) {
+    if (active.value) {
       performSearch();
     } else {
-      filteredArticles.value = [];
+      resultsPool.value = [];
     }
   }, 300);
 }
 
 watch(
-  () => [uiStore.query, uiStore.selectedTagIds.join(','), uiStore.nsfwFilter],
+  () => [uiStore.query, uiStore.selectedTagIds.join(','), uiStore.nsfwFilter, extraFilters.value],
   debouncedSearch
 );
 
@@ -291,13 +321,43 @@ onMounted(async () => {
   await articlesStore.loadNextPage();
   uiStore.loadFromUrlParams();
 
-  if (uiStore.hasFilters) {
+  if (active.value) {
     await performSearch();
   }
 });
 </script>
 
 <style scoped>
+.more-filters summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ion-color-primary);
+  padding-block: 10px;
+}
+
+.more-filters div {
+  display: grid;
+  gap: var(--space-sm);
+  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+}
+
+.more-filters label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.9rem;
+}
+
+.more-filters select, .more-filters input {
+  background: var(--surface-muted);
+  color: inherit;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 8px;
+  min-height: 44px;
+  min-width: 0;
+}
+
 .search-meta {
   padding-top: var(--space-md);
 }

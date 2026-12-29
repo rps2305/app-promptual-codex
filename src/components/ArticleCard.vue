@@ -11,6 +11,7 @@
         :src="article.imageUrl"
         :alt="article.title"
         @ionError="onImageError"
+        @ionImgDidLoad="measureImage"
         loading="lazy"
       />
       <div v-else class="article-card__placeholder">
@@ -18,13 +19,14 @@
         <span>Image unavailable</span>
       </div>
     </div>
-    <ion-card-header>
+    <span v-if="compact && article.nsfw" class="compact-badge">NSFW</span>
+    <ion-card-header v-if="!compact">
       <ion-card-title>{{ article.title }}</ion-card-title>
       <ion-card-subtitle v-if="showPrompt && promptSnippet">
         {{ promptSnippet }}
       </ion-card-subtitle>
     </ion-card-header>
-    <ion-card-content>
+    <ion-card-content v-if="!compact">
       <div class="article-card__tags">
         <ion-chip v-if="article.nsfw" color="danger">
           <ion-label>NSFW</ion-label>
@@ -79,6 +81,7 @@ import type { Article } from '../types';
 
 interface Props {
   article: Article;
+  compact?: boolean;
   to?: string;
   showPrompt?: boolean;
   showFavorite?: boolean;
@@ -108,16 +111,23 @@ const promptSnippet = computed(() => {
   return prompt.length > 118 ? `${prompt.slice(0, 118).trim()}...` : prompt;
 });
 
+const naturalRatio = ref<string>();
+function measureImage(event: Event) {
+  const img = (event.target as HTMLElement).shadowRoot?.querySelector('img');
+  if (img?.naturalWidth && img.naturalHeight) naturalRatio.value = `${img.naturalWidth} / ${img.naturalHeight}`;
+}
+
 const mediaStyle = computed(() => {
   const { imageWidth, imageHeight } = props.article;
   if (!imageWidth || !imageHeight) {
-    return undefined;
+    return { aspectRatio: naturalRatio.value };
   }
   return { aspectRatio: `${imageWidth} / ${imageHeight}` };
 });
 
 watch(() => props.article.imageUrl, () => {
   imageFailed.value = false;
+  naturalRatio.value = undefined;
 });
 
 function onImageError() {
@@ -141,17 +151,32 @@ function toggleFavorite(event: Event) {
 </script>
 
 <style scoped>
+.compact-badge {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  background: #8c241b;
+  color: white;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .article-card ion-img::part(image) { animation: appear 220ms ease-out; }
+  @keyframes appear { from { opacity: 0; } }
+}
+
 .article-card {
   border-radius: 10px;
   overflow: hidden;
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  height: 100%;
+  height: auto;
   margin: 0;
   position: relative;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 520px;
+
   border: 1px solid var(--border-subtle);
   transition: transform 180ms ease-out, box-shadow 180ms ease-out, border-color 180ms ease-out;
 }

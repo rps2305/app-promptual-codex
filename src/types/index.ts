@@ -39,6 +39,7 @@ export interface PaginatedResponse<T> {
 }
 
 export interface SearchOptions {
+  fullCatalog?: boolean;
   query?: string;
   tagIds?: string[];
   nsfwFilter?: 'all' | 'safe' | 'nsfw';

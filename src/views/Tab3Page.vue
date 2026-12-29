@@ -18,7 +18,7 @@
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
-    <ion-content :fullscreen="true">
+    <ion-content ref="galleryContent" :fullscreen="true">
       <ion-refresher slot="fixed" @ionRefresh="onRefresh">
         <ion-refresher-content pulling-text="Pull to refresh" refreshing-spinner="crescent" />
       </ion-refresher>
@@ -38,7 +38,7 @@
           <h1 class="page-heading">A fresh handful of images</h1>
           <p class="page-copy">For when browsing needs a little chance.</p>
         </div>
-        <ion-button size="small" fill="outline" :disabled="store.isLoading" @click="refreshRandom">
+        <ion-button size="small" fill="outline" :disabled="store.isLoading || refreshing" @click="refreshRandom">
           <ion-icon slot="start" aria-hidden="true" :icon="refreshOutline" />
           Refresh
         </ion-button>
@@ -49,8 +49,8 @@
       </section>
 
       <ErrorState
-        v-if="store.error"
-        :error="store.error"
+        v-if="store.error || randomError"
+        :error="store.error || randomError"
         title="Random images did not load"
         message="Check your connection, then try another random set."
         retry-label="Try another set"
@@ -59,18 +59,27 @@
 
       <ArticleGrid
         v-else
+        surprise
         :articles="randomArticles"
         :has-more="false"
-        :is-loading="store.isLoading"
+        :is-loading="store.isLoading || refreshing"
         :load-more="() => {}"
         @toggle-favorite="onToggleFavorite"
-      />
-
+      >
+        <template #end-actions>
+          <ion-button size="small" fill="outline" :disabled="store.isLoading || refreshing" @click="refreshRandom">
+            <ion-icon slot="start" aria-hidden="true" :icon="refreshOutline" />
+            Refresh
+          </ion-button>
+        </template>
+      </ArticleGrid>
     </ion-content>
   </ion-page>
 </template>
 
 <script setup lang="ts">
+import { useGalleryScroll } from '@/composables/useGalleryScroll';
+import { freshPicks } from '@/composables/gallery';
 import CuratorButton from '@/components/CuratorButton.vue';
 import { computed, ref, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
@@ -94,24 +103,39 @@ import { useArticlesStore } from '@/stores/articles';
 import { useUiStore } from '@/stores/ui';
 import type { Article } from '@/types';
 
+const galleryContent = useGalleryScroll();
 const router = useRouter();
 const store = useArticlesStore();
 const uiStore = useUiStore();
 const randomPicks = ref<Article[]>([]);
 // Always show the store's current copy so deleted images disappear and flag changes show up.
 const randomArticles = computed(() => {
-  const current = new Map(store.articles.map(article => [article.id, article]));
-  return randomPicks.value.flatMap(pick => {
+  const current = new Map(store.favoritedArticles.map(article => [article.id, article]));
+  return filterByNsfw(randomPicks.value.flatMap(pick => {
     const live = current.get(pick.id);
     return live ? [live] : [];
-  });
+  }));
 });
 const RANDOM_COUNT = 12;
 const RANDOM_SAMPLE_COUNT = 32;
 
+const refreshing = ref(false);
+const randomError = ref('');
+let requestId = 0;
 async function refreshRandom() {
-  const random = await store.loadRandom(uiStore.nsfwFilter === 'all' ? RANDOM_COUNT : RANDOM_SAMPLE_COUNT);
-  randomPicks.value = filterByNsfw(random).slice(0, RANDOM_COUNT);
+  const request = ++requestId;
+  refreshing.value = true;
+  randomError.value = '';
+  try {
+    const random = await store.loadRandom(RANDOM_SAMPLE_COUNT);
+    if (request === requestId) {
+      randomPicks.value = freshPicks(filterByNsfw(random), randomPicks.value, RANDOM_COUNT);
+    }
+  } catch {
+    if (request === requestId) randomError.value = 'Could not refresh random images.';
+  } finally {
+    if (request === requestId) refreshing.value = false;
+  }
 }
 
 function filterByNsfw(articles: Article[]) {
@@ -147,7 +171,7 @@ async function retryRandom() {
 watch(
   () => store.articles.length,
   (length) => {
-    if (length > 0 && randomPicks.value.length === 0) {
+    if (length > 0 && !refreshing.value && randomPicks.value.length === 0) {
       refreshRandom();
     }
   },
