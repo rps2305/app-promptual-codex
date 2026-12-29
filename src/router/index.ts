@@ -11,7 +11,12 @@ import TabsPage from '../views/TabsPage.vue'
 const routes: Array<RouteRecordRaw> = [
   {
     path: '/',
-    redirect: '/tabs/tab1'
+    // Root links return HTTP 200 on GitHub Pages, including for social crawlers.
+    redirect: to => {
+      const { artwork, ...query } = to.query;
+      const valid = typeof artwork === 'string' && /^[a-zA-Z0-9_-]+$/.test(artwork);
+      return { path: valid ? `/tabs/tab1/${artwork}` : '/tabs/tab1', query, hash: to.hash };
+    }
   },
   {
     path: '/tabs/',

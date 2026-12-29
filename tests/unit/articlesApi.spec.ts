@@ -46,6 +46,15 @@ describe('articles API pagination', () => {
     vi.restoreAllMocks();
   });
 
+  it('retries an empty random page instead of reusing it for the cache lifetime', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(jsonResponse([], false, 0))
+      .mockResolvedValueOnce(jsonResponse([article('new', 'New')], false, 1));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await getRandomArticles(12)).toEqual([]);
+    expect((await getRandomArticles(12)).map(item => item.id)).toEqual(['new']);
+  });
+
   it('joins API base urls without dropping the jsonapi slash', () => {
     expect(joinUrl(undefined, 'node/article')).toBe('https://promptual.puntuale.nl/jsonapi/node/article');
     expect(joinUrl('/jsonapi', 'node/article')).toBe('/jsonapi/node/article');

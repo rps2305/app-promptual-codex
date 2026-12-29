@@ -45,7 +45,7 @@ export async function getArticles(page: number, limit: number = PAGE_LIMIT): Pro
   const cacheKey = `articles?page=${page}&limit=${limit}`;
 
   const cached = await cacheGet<Article[]>(cacheKey);
-  if (cached && isFresh(cached, CACHE_TTL)) {
+  if (cached?.data.length && isFresh(cached, CACHE_TTL)) {
     const total = cached.totalPages ? cached.totalPages * limit : MAX_ARTICLES;
     return {
       data: cached.data,

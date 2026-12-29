@@ -12,6 +12,7 @@
           </span>
         </ion-title>
         <ion-buttons slot="end">
+          <CompactButton />
           <ion-select
             class="theme-switch"
             :toggle-icon="contrastOutline"
@@ -79,6 +80,7 @@
 
 <script setup lang="ts">
 import { useGalleryScroll } from '@/composables/useGalleryScroll';
+import CompactButton from '@/components/CompactButton.vue';
 import CuratorButton from '@/components/CuratorButton.vue';
 import { computed, onMounted } from 'vue';
 import {
@@ -155,6 +157,10 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+@media (max-width: 350px) {
+  ion-header:not([collapse]) .title-logo { display: none; }
+}
+
 @media (max-width: 470px) {
   .title-suffix { display: none; }
   ion-title { padding-inline: 4px; }

@@ -12,6 +12,7 @@
           </span>
         </ion-title>
         <ion-buttons slot="end">
+          <CompactButton />
           <ion-button aria-label="Search images and tags" @click="goToTags">
             <ion-icon slot="icon-only" aria-hidden="true" :icon="searchOutline" />
           </ion-button>
@@ -57,6 +58,18 @@
         :on-retry="retryRandom"
       />
 
+      <section
+        v-else-if="!refreshing && !store.isLoading && !randomArticles.length"
+        class="random-empty section-pad"
+      >
+        <h2>No images in this set</h2>
+        <p role="status">Try another random set or change the filter above.</p>
+        <ion-button @click="refreshRandom">
+          <ion-icon slot="start" aria-hidden="true" :icon="refreshOutline" />
+          Try another set
+        </ion-button>
+      </section>
+
       <ArticleGrid
         v-else
         surprise
@@ -80,6 +93,7 @@
 <script setup lang="ts">
 import { useGalleryScroll } from '@/composables/useGalleryScroll';
 import { freshPicks } from '@/composables/gallery';
+import CompactButton from '@/components/CompactButton.vue';
 import CuratorButton from '@/components/CuratorButton.vue';
 import { computed, ref, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
@@ -119,7 +133,7 @@ const randomArticles = computed(() => {
 const RANDOM_COUNT = 12;
 const RANDOM_SAMPLE_COUNT = 32;
 
-const refreshing = ref(false);
+const refreshing = ref(true);
 const randomError = ref('');
 let requestId = 0;
 async function refreshRandom() {
@@ -168,32 +182,32 @@ async function retryRandom() {
   await refreshRandom();
 }
 
-watch(
-  () => store.articles.length,
-  (length) => {
-    if (length > 0 && !refreshing.value && randomPicks.value.length === 0) {
-      refreshRandom();
-    }
-  },
-  { immediate: true }
-);
-
-watch(
-  () => uiStore.nsfwFilter,
-  () => {
-    refreshRandom();
-  }
-);
-
 onMounted(async () => {
   uiStore.loadFromUrlParams();
-  if (store.articles.length === 0) {
-    await store.loadNextPage();
-  }
+  if (!store.articles.length) await store.loadNextPage();
+  await refreshRandom();
+});
+
+watch(() => uiStore.nsfwFilter, () => {
+  if (requestId > 0) refreshRandom();
 });
 </script>
 
 <style scoped>
+.random-empty {
+  padding-block: var(--space-xl);
+  text-align: center;
+}
+
+.random-empty h2 {
+  font-family: Lora, Georgia, serif;
+  color: var(--ion-color-primary);
+}
+
+.random-empty p {
+  color: var(--text-muted);
+}
+
 .random-intro {
   grid-template-columns: 1fr auto;
   align-items: center;

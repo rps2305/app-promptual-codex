@@ -53,7 +53,10 @@
             </ion-button>
             <ion-button size="small" fill="outline" @click="shareImage">
               <ion-icon slot="start" aria-hidden="true" :icon="shareSocialOutline" />
-              Share
+              Share link
+            </ion-button>
+            <ion-button v-if="Capacitor.isNativePlatform()" size="small" fill="outline" @click="shareFile">
+              Share image
             </ion-button>
             <NsfwFlagButton :article-id="article.id" :nsfw="article.nsfw" @done="showToast" />
             <DeleteArticleButton
@@ -201,6 +204,7 @@ import {
   IonToast,
 } from '@ionic/vue';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { copyText } from '@/utils/clipboard';
 import { Share } from '@capacitor/share';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Media } from '@capacitor-community/media';
@@ -383,38 +387,40 @@ async function fetchImageData() {
   return { dataUrl };
 }
 
+async function shareFile() {
+  if (!article.value) return;
+  try {
+    const { dataUrl } = await fetchImageData();
+    const { uri } = await Filesystem.writeFile({
+      path: `promptual-${article.value.id}.jpg`,
+      data: dataUrl.split(',')[1] ?? '',
+      directory: Directory.Cache,
+    });
+    await Share.share({ title: article.value.title, files: [uri] });
+  } catch (err) {
+    showToast(err instanceof Error ? err.message : 'Share failed.');
+  }
+}
+
 async function shareImage() {
   if (!article.value) {
     return;
   }
 
+  const link = new URL('https://promptual-app.puntuale.nl/');
+  link.searchParams.set('artwork', article.value.id);
+  const data = { title: article.value.title, url: link.href };
   try {
     if (Capacitor.isNativePlatform()) {
-      const { dataUrl } = await fetchImageData();
-      const base64 = dataUrl.split(',')[1] ?? '';
-      const fileName = `promptual-${article.value.id}.jpg`;
-      await Filesystem.writeFile({
-        path: fileName,
-        data: base64,
-        directory: Directory.Cache,
-      });
-      const uri = (await Filesystem.getUri({ directory: Directory.Cache, path: fileName })).uri;
-      await Share.share({
-        title: article.value.title,
-        text: article.value.prompt ? article.value.prompt.slice(0, 140) : 'Promptual artwork',
-        files: [uri],
-      });
+      await Share.share(data);
     } else if (navigator.share) {
-      await navigator.share({
-        title: article.value.title,
-        text: article.value.prompt ? article.value.prompt.slice(0, 140) : 'Promptual artwork',
-        url: article.value.imageUrl ?? article.value.path ?? window.location.href,
-      });
-    } else if (article.value.imageUrl) {
-      window.open(article.value.imageUrl, '_blank');
+      await navigator.share(data);
+    } else {
+      await copyText(link.href);
+      showToast('Link copied.');
     }
-    showToast('Ready to share.');
   } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') return;
     showToast(err instanceof Error ? err.message : 'Share failed.');
   }
 }

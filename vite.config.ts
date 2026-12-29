@@ -13,7 +13,8 @@ export default defineConfig({
     vue(),
     legacy(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
+      injectRegister: false,
       includeAssets: [
         'favicon.png',
         'promptual-logo.png',
@@ -25,7 +26,7 @@ export default defineConfig({
       workbox: {
         cleanupOutdatedCaches: true,
         clientsClaim: true,
-        skipWaiting: true,
+        skipWaiting: false,
         globPatterns: ['**/*.{js,css,html,woff2}'],
         globIgnores: ['**/*-legacy-*.js'],
         runtimeCaching: [

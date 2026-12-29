@@ -6,6 +6,7 @@
       class="article-card__link"
     >
     <div class="article-card__media" :style="mediaStyle" @click="onMediaClick">
+      <ion-icon v-if="saved" class="saved-heart" :icon="heart" aria-hidden="true" />
       <ion-img
         v-if="article.imageUrl && !imageFailed"
         :src="article.imageUrl"
@@ -62,7 +63,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import {
   IonCard,
   IonCardHeader,
@@ -76,7 +77,7 @@ import {
   IonButton
 } from '@ionic/vue';
 import { heart, heartOutline, imageOutline, informationCircleOutline } from 'ionicons/icons';
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 import type { Article } from '../types';
 
 interface Props {
@@ -134,13 +135,36 @@ function onImageError() {
   imageFailed.value = true;
 }
 
-function onMediaClick(event: Event) {
-  if (!props.viewer || !props.article.imageUrl) {
-    return;
-  }
+const router = useRouter();
+const saved = ref(false);
+let pending: ReturnType<typeof setTimeout> | undefined;
+let feedback: ReturnType<typeof setTimeout> | undefined;
+
+onUnmounted(() => {
+  clearTimeout(pending);
+  clearTimeout(feedback);
+});
+
+function onMediaClick(event: MouseEvent) {
+  if (!props.article.imageUrl || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
   event.preventDefault();
   event.stopPropagation();
-  emit('view', props.article.id);
+
+  if (pending !== undefined) {
+    clearTimeout(pending);
+    pending = undefined;
+    if (!props.article.isFavorite) emit('toggleFavorite', props.article.id);
+    saved.value = true;
+    clearTimeout(feedback);
+    feedback = setTimeout(() => { saved.value = false; }, 700);
+    return;
+  }
+
+  pending = setTimeout(() => {
+    pending = undefined;
+    if (props.viewer) emit('view', props.article.id);
+    else if (props.to) router.push(props.to);
+  }, 300);
 }
 
 function toggleFavorite(event: Event) {
@@ -151,6 +175,27 @@ function toggleFavorite(event: Event) {
 </script>
 
 <style scoped>
+.saved-heart {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  z-index: 1;
+  font-size: 64px;
+  color: var(--color--gold);
+  filter: drop-shadow(0 2px 6px #0008);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .saved-heart { animation: favorite 700ms ease-out both; }
+  @keyframes favorite {
+    from { transform: scale(0.5); }
+    30% { transform: scale(1.15); }
+    70% { opacity: 1; }
+    to { opacity: 0; }
+  }
+}
+
 .compact-badge {
   position: absolute;
   bottom: 8px;
@@ -297,8 +342,6 @@ function toggleFavorite(event: Event) {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  max-height: 60px;
-  overflow: hidden;
   min-width: 0;
 }
 

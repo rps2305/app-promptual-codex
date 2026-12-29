@@ -11,6 +11,9 @@
             Tags
           </span>
         </ion-title>
+        <ion-buttons slot="end">
+          <CompactButton />
+        </ion-buttons>
       </ion-toolbar>
     </ion-header>
     <ion-content ref="galleryContent" :fullscreen="true">
@@ -128,6 +131,7 @@
 <script setup lang="ts">
 import { useGalleryScroll } from '@/composables/useGalleryScroll';
 import { matchesArtwork } from '@/composables/gallery';
+import CompactButton from '@/components/CompactButton.vue';
 import CuratorButton from '@/components/CuratorButton.vue';
 import { computed, onMounted, ref, onUnmounted, watch } from 'vue';
 import {

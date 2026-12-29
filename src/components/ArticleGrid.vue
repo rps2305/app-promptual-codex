@@ -1,9 +1,6 @@
 <template>
-  <div v-if="articles.length" class="view-options section-pad">
-    <button v-if="surprise" type="button" @click="surpriseMe">Surprise me</button>
-    <button type="button" :aria-pressed="ui.compact" @click="ui.toggleCompact">
-      <ion-icon :icon="gridOutline" aria-hidden="true" /> Compact
-    </button>
+  <div v-if="surprise && articles.length" class="view-options section-pad">
+    <button type="button" @click="surpriseMe">Surprise me</button>
   </div>
   <div ref="grid" class="article-grid" :class="{ masonry: !!observer }">
     <button v-if="showTop" type="button" aria-label="Back to top" class="back-top" @click="scrollToTop">
@@ -64,7 +61,7 @@
 
 <script setup lang="ts">
 import { useUiStore } from '@/stores/ui';
-import { arrowUpOutline, gridOutline } from 'ionicons/icons';
+import { arrowUpOutline } from 'ionicons/icons';
 import { IonIcon, IonButton, IonInfiniteScroll, IonInfiniteScrollContent, IonToast } from '@ionic/vue';
 import { computed, onMounted, onUnmounted, ref, watch, type ObjectDirective } from 'vue';
 import ArticleCard from './ArticleCard.vue';
@@ -226,12 +223,9 @@ function scrollToTop(event: MouseEvent) {
   background: var(--surface-muted);
 }
 
-.view-options [aria-pressed="true"], .back-top {
+.back-top {
   color: var(--color--on-accent);
   background: var(--ion-color-primary);
-}
-
-.back-top {
   position: fixed;
   bottom: calc(82px + env(safe-area-inset-bottom));
   right: var(--space-md);
