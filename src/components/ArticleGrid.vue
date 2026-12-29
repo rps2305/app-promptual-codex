@@ -26,7 +26,7 @@
     :is-open="viewerId !== null"
     :image-url="viewerArticle?.imageUrl || null"
     :title="viewerArticle?.title || ''"
-    :article-id="viewerArticle?.id"
+    :article="viewerArticle"
     :nsfw="viewerArticle?.nsfw"
     :has-prev="viewerIndex > 0"
     :has-next="viewerIndex >= 0 && (viewerIndex < articles.length - 1 || hasMore)"

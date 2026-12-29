@@ -1,11 +1,12 @@
 <template>
   <ion-modal :is-open="isOpen" @ionModalDidDismiss="onDismiss" class="image-viewer-modal">
     <ion-header>
-      <ion-toolbar>
+      <ion-toolbar class="viewer-toolbar">
         <ion-buttons slot="start">
           <ion-button aria-label="Close image viewer" @click="onDismiss">
             <ion-icon slot="icon-only" aria-hidden="true" :icon="closeOutline" />
           </ion-button>
+          <ArtworkActions :article="article" />
         </ion-buttons>
         <ion-title>Image Viewer</ion-title>
         <ion-buttons slot="end">
@@ -54,16 +55,16 @@
       <div class="image-viewer-info">
         <ion-text class="image-title">{{ title }}</ion-text>
         <NsfwFlagButton
-          v-if="articleId"
+          v-if="article"
           class="viewer-flag"
-          :article-id="articleId"
+          :article-id="article.id"
           :nsfw="Boolean(nsfw)"
           @done="(message) => emit('flag-result', message)"
         />
         <DeleteArticleButton
-          v-if="articleId"
+          v-if="article"
           class="viewer-flag"
-          :article-id="articleId"
+          :article-id="article.id"
           :title="title"
           :fallback-id="fallbackId"
           @done="(message) => emit('flag-result', message)"
@@ -88,6 +89,9 @@ import {
   IonFooter,
   IonText
 } from '@ionic/vue';
+import ArtworkActions from './ArtworkActions.vue';
+import { useAuthStore } from '@/stores/auth';
+import type { Article } from '@/types';
 import { createSwipeTracker } from '@/utils/swipe';
 import NsfwFlagButton from '@/components/NsfwFlagButton.vue';
 import DeleteArticleButton from '@/components/DeleteArticleButton.vue';
@@ -103,7 +107,7 @@ interface Props {
   isOpen: boolean;
   imageUrl: string | null;
   title: string;
-  articleId?: string;
+  article?: Article | null;
   nsfw?: boolean;
   fallbackId?: string | null;
   hasPrev?: boolean;
@@ -111,6 +115,7 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+const auth = useAuthStore();
 
 const emit = defineEmits<{
   close: [];
@@ -242,7 +247,7 @@ function onTouchEnd() {
 }
 
 function onWindowTouchStart(event: TouchEvent) {
-  if (!props.isOpen || zoomLevel.value > 1) {
+  if (!props.isOpen || auth.loginOpen || zoomLevel.value > 1) {
     swipe.cancel();
     return;
   }
@@ -251,7 +256,7 @@ function onWindowTouchStart(event: TouchEvent) {
 }
 
 function onWindowTouchEnd(event: TouchEvent) {
-  if (!props.isOpen || zoomLevel.value > 1) {
+  if (!props.isOpen || auth.loginOpen || zoomLevel.value > 1) {
     swipe.cancel();
     return;
   }
@@ -275,7 +280,7 @@ function onDismiss() {
 }
 
 function handleKeydown(event: KeyboardEvent) {
-  if (!props.isOpen) return;
+  if (!props.isOpen || auth.loginOpen) return;
 
   switch (event.key) {
     case 'Escape':
@@ -332,6 +337,16 @@ watch(
 </script>
 
 <style scoped>
+@media (max-width: 560px) {
+  .viewer-toolbar ion-title { display: none; }
+  .viewer-toolbar :deep(ion-buttons ion-button) {
+    max-width: min(44px, 13.5vw);
+    --padding-start: 0;
+    --padding-end: 0;
+    margin-inline: 0;
+  }
+}
+
 .image-viewer-modal {
   --width: 100%;
   --height: 100%;

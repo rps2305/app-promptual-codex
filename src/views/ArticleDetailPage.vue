@@ -8,10 +8,11 @@
         <ion-title>
           <span class="title-row">
             <img class="title-logo" src="/promptual-logo.png" alt="" aria-hidden="true" />
-            {{ article?.title ?? 'Artwork' }}
+            <span class="artwork-title">{{ article?.title ?? 'Artwork' }}</span>
           </span>
         </ion-title>
         <ion-buttons slot="end">
+          <ArtworkActions :article="article" />
           <ion-button aria-label="Search images and tags" @click="goToTags">
             <ion-icon slot="icon-only" aria-hidden="true" :icon="searchOutline" />
           </ion-button>
@@ -49,7 +50,7 @@
           <div class="detail-actions">
             <ion-button size="small" fill="outline" @click="toggleFavorite">
               <ion-icon slot="start" aria-hidden="true" :icon="article.isFavorite ? heart : heartOutline" />
-              {{ article.isFavorite ? 'Saved' : 'Save' }}
+              {{ article.isFavorite ? 'Favorited' : 'Add to favorites' }}
             </ion-button>
             <ion-button size="small" fill="outline" @click="shareImage">
               <ion-icon slot="start" aria-hidden="true" :icon="shareSocialOutline" />
@@ -164,7 +165,7 @@
       :is-open="imageViewerOpen"
       :image-url="viewerArticle?.imageUrl || null"
       :title="viewerArticle?.title || ''"
-      :article-id="viewerArticle?.id"
+      :article="viewerArticle"
       :nsfw="viewerArticle?.nsfw"
       :fallback-id="viewerNext?.id ?? viewerPrev?.id ?? null"
       @flag-result="showToast"
@@ -210,6 +211,7 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Media } from '@capacitor-community/media';
 import { downloadOutline, searchOutline, shareSocialOutline, heart, heartOutline } from 'ionicons/icons';
 import CopyPromptButton from '@/components/CopyPromptButton.vue';
+import ArtworkActions from '@/components/ArtworkActions.vue';
 import ImageViewer from '@/components/ImageViewer.vue';
 import ErrorState from '@/components/ErrorState.vue';
 import NsfwFlagButton from '@/components/NsfwFlagButton.vue';
@@ -349,7 +351,7 @@ async function closeImageViewer() {
 function toggleFavorite() {
   if (article.value) {
     articlesStore.toggleFavorite(article.value.id);
-    showToast(article.value.isFavorite ? 'Removed from favorites' : 'Added to favorites');
+    showToast(article.value.isFavorite ? 'Added to favorites' : 'Removed from favorites');
   }
 }
 
@@ -671,6 +673,16 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.artwork-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .title-row .title-logo { display: none; }
 }
 
 .title-logo {
