@@ -41,6 +41,11 @@ export const useUiStore = defineStore('ui', () => {
   const DEFAULT_NSFW_FILTER: NsfwFilter = 'safe';
 
   const nsfwFilter = ref<NsfwFilter>(DEFAULT_NSFW_FILTER);
+  try {
+    const saved = localStorage.getItem('promptual:contentFilter') as NsfwFilter;
+    if (NSFW_FILTERS.has(saved)) nsfwFilter.value = saved;
+  } catch { /* Start in safe mode when storage is unavailable. */ }
+
   const recentSearches = ref<string[]>([]);
   const filteredArticles = ref<Article[]>([]);
   const isLoading = ref(false);
@@ -62,6 +67,9 @@ export const useUiStore = defineStore('ui', () => {
 
   function setNsfwFilter(value: NsfwFilter) {
     nsfwFilter.value = NSFW_FILTERS.has(value) ? value : DEFAULT_NSFW_FILTER;
+    try {
+      localStorage.setItem('promptual:contentFilter', nsfwFilter.value);
+    } catch { /* Keep the current selection in memory. */ }
     updateUrlParams();
   }
 
@@ -78,8 +86,7 @@ export const useUiStore = defineStore('ui', () => {
   function clearAllFilters() {
     query.value = '';
     selectedTagIds.value = [];
-    nsfwFilter.value = DEFAULT_NSFW_FILTER;
-    updateUrlParams();
+    setNsfwFilter(DEFAULT_NSFW_FILTER);
   }
 
   function addRecentSearch(search: string) {

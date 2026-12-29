@@ -7,12 +7,13 @@
     >
     <div class="article-card__media" :style="mediaStyle" @click="onMediaClick">
       <ion-icon v-if="saved" class="saved-heart" :icon="heart" aria-hidden="true" />
-      <ion-img
+      <img
         v-if="article.imageUrl && !imageFailed"
-        :src="article.imageUrl"
+        :src="(!previewFailed && article.thumbnailUrl) || article.imageUrl"
         :alt="article.title"
-        @ionError="onImageError"
-        @ionImgDidLoad="measureImage"
+        @error="onImageError"
+        @load="measureImage"
+        decoding="async"
         loading="lazy"
       />
       <div v-else class="article-card__placeholder">
@@ -71,7 +72,6 @@ import {
   IonCardSubtitle,
   IonCardContent,
   IonChip,
-  IonImg,
   IonLabel,
   IonIcon,
   IonButton
@@ -102,6 +102,7 @@ const emit = defineEmits<{
 }>();
 
 const showPrompt = computed(() => props.showPrompt ?? false);
+const previewFailed = ref(false);
 const imageFailed = ref(false);
 
 const promptSnippet = computed(() => {
@@ -114,7 +115,7 @@ const promptSnippet = computed(() => {
 
 const naturalRatio = ref<string>();
 function measureImage(event: Event) {
-  const img = (event.target as HTMLElement).shadowRoot?.querySelector('img');
+  const img = event.target as HTMLImageElement;
   if (img?.naturalWidth && img.naturalHeight) naturalRatio.value = `${img.naturalWidth} / ${img.naturalHeight}`;
 }
 
@@ -126,13 +127,15 @@ const mediaStyle = computed(() => {
   return { aspectRatio: `${imageWidth} / ${imageHeight}` };
 });
 
-watch(() => props.article.imageUrl, () => {
+watch([() => props.article.imageUrl, () => props.article.thumbnailUrl], () => {
+  previewFailed.value = false;
   imageFailed.value = false;
   naturalRatio.value = undefined;
 });
 
 function onImageError() {
-  imageFailed.value = true;
+  if (props.article.thumbnailUrl && !previewFailed.value) previewFailed.value = true;
+  else imageFailed.value = true;
 }
 
 const router = useRouter();
@@ -208,7 +211,7 @@ function toggleFavorite(event: Event) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .article-card ion-img::part(image) { animation: appear 220ms ease-out; }
+  .article-card__media img { animation: appear 220ms ease-out; }
   @keyframes appear { from { opacity: 0; } }
 }
 
@@ -305,7 +308,10 @@ function toggleFavorite(event: Event) {
   background: var(--surface-muted);
 }
 
-.article-card ion-img::part(image) {
+.article-card__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 

@@ -55,6 +55,8 @@
         <NsfwFilter :model-value="uiStore.nsfwFilter" @update:model-value="uiStore.setNsfwFilter" />
       </section>
 
+      <RecentImages />
+
       <OnboardingTips v-if="!store.error" @search="goToTags" />
 
       <ErrorState
@@ -102,6 +104,7 @@ import { contrastOutline, searchOutline } from 'ionicons/icons';
 import ArticleGrid from '@/components/ArticleGrid.vue';
 import ErrorState from '@/components/ErrorState.vue';
 import NsfwFilter from '@/components/NsfwFilter.vue';
+import RecentImages from '@/components/RecentImages.vue';
 import OnboardingTips from '@/components/OnboardingTips.vue';
 import { useArticlesStore } from '@/stores/articles';
 import { useUiStore } from '@/stores/ui';

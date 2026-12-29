@@ -34,7 +34,7 @@
           @keyup.enter="openImageViewer"
           @keyup.space.prevent="openImageViewer"
         >
-          <ion-img v-if="article.imageUrl" :src="article.imageUrl" :alt="article.title" />
+          <ion-img v-if="article.imageUrl" :src="article.imageUrl" :alt="article.title" @ionImgDidLoad="recent.record(article)" />
           <div v-else class="detail-hero__placeholder">No image</div>
         </div>
         <div class="detail-hero__meta">
@@ -180,6 +180,7 @@
 </template>
 
 <script setup lang="ts">
+import { useRecentStore } from '@/stores/recent';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
@@ -221,6 +222,7 @@ import { relatedImages } from '@/composables/gallery';
 import { useUiStore } from '@/stores/ui';
 import { createSwipeTracker } from '@/utils/swipe';
 
+const recent = useRecentStore();
 const route = useRoute();
 const router = useRouter();
 const articlesStore = useArticlesStore();

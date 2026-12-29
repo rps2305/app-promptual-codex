@@ -3,6 +3,7 @@ export interface Article {
   title: string;
   prompt: string;
   imageUrl: string | null;
+  thumbnailUrl?: string;
   imageWidth: number | null;
   imageHeight: number | null;
   steps: number | null;

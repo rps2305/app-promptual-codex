@@ -2,7 +2,7 @@ import { get } from './adapter';
 import { get as cacheGet, set, invalidate as cacheInvalidate, clear as cacheClear, isFresh } from './cache';
 import { fetchWithTimeout, joinUrl } from './adapter';
 import { getAccessToken } from './auth';
-import { normalizeArticle } from './normalizer';
+import { normalizeArticle, type RawArticle } from './normalizer';
 import { Article, PaginatedResponse, SearchOptions, ApiError } from '../types';
 
 const PAGE_LIMIT = parseInt(import.meta.env.VITE_ARTICLE_PAGE_LIMIT || '30');
@@ -10,24 +10,6 @@ const CACHE_TTL = parseInt(import.meta.env.VITE_CACHE_TTL_MS || '1800000');
 const MAX_ARTICLES = parseInt(import.meta.env.VITE_MAX_ARTICLES || '3000');
 const API_MAX_PAGE_LIMIT = 50;
 const RANDOM_PAGE_FETCH_LIMIT = 8;
-
-type RawArticle = {
-  id: string;
-  title?: string;
-  body?: { value: string } | null;
-  created?: string;
-  field_nsfw?: boolean;
-  field_width?: number | null;
-  field_height?: number | null;
-  field_steps?: number | null;
-  field_guidance_scale?: number | null;
-  field_seed?: string | null;
-  field_negative_prompt?: string | null;
-  field_image?: Array<{ uri?: { url?: string } }>;
-  field_tags?: any[];
-  field_model?: any;
-  path?: { alias?: string };
-};
 
 type ApiResponse<T> = {
   data: T[] | T;

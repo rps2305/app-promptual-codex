@@ -1,11 +1,6 @@
 import { createRouter, createWebHistory } from '@ionic/vue-router';
 import { RouteRecordRaw } from 'vue-router';
-import ArticleDetailPage from '@/views/ArticleDetailPage.vue';
-import FavoritesPage from '@/views/FavoritesPage.vue';
-import SlideshowPage from '@/views/SlideshowPage.vue';
 import Tab1Page from '@/views/Tab1Page.vue';
-import Tab2Page from '@/views/Tab2Page.vue';
-import Tab3Page from '@/views/Tab3Page.vue';
 import TabsPage from '../views/TabsPage.vue'
 
 const routes: Array<RouteRecordRaw> = [
@@ -32,23 +27,23 @@ const routes: Array<RouteRecordRaw> = [
       },
       {
         path: 'tab1/:id',
-        component: ArticleDetailPage
+        component: () => import('@/views/ArticleDetailPage.vue')
       },
       {
         path: 'tab2',
-        component: Tab2Page
+        component: () => import('@/views/Tab2Page.vue')
       },
       {
         path: 'tab3',
-        component: Tab3Page
+        component: () => import('@/views/Tab3Page.vue')
       },
       {
         path: 'slideshow',
-        component: SlideshowPage
+        component: () => import('@/views/SlideshowPage.vue')
       },
       {
         path: 'favorites',
-        component: FavoritesPage
+        component: () => import('@/views/FavoritesPage.vue')
       }
     ]
   }

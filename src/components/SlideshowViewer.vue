@@ -21,6 +21,7 @@
           :alt="article.title"
           class="slideshow__image"
           draggable="false"
+          @load="article && recent.record(article)"
         />
       </button>
 
@@ -59,12 +60,14 @@
 </template>
 
 <script setup lang="ts">
+import { useRecentStore } from '@/stores/recent';
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { IonIcon, IonModal } from '@ionic/vue';
 import { arrowBackOutline, arrowForwardOutline, closeOutline } from 'ionicons/icons';
 import { swipeDirection, type SlideKind } from '@/composables/useSlideshow';
 import type { Article } from '@/types';
 
+const recent = useRecentStore();
 const props = defineProps<{
   isOpen: boolean;
   article: Article | null;

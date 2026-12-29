@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { getRandomArticles, getArticles, getArticleById, updateArticleNsfw, deleteArticle, SessionExpiredError } from '../api/articles';
+import { useRecentStore } from './recent';
 import { useAuthStore } from './auth';
 import type { Article } from '../types';
 
@@ -178,6 +179,7 @@ export const useArticlesStore = defineStore('articles', () => {
     if (article) {
       article.nsfw = nsfw;
     }
+    useRecentStore().forget(articleId);
     if (favoriteSnapshots.value[articleId]) {
       favoriteSnapshots.value[articleId] = { ...favoriteSnapshots.value[articleId], nsfw };
       persistFavorites();
@@ -194,6 +196,7 @@ export const useArticlesStore = defineStore('articles', () => {
       throw err;
     }
 
+    useRecentStore().forget(articleId);
     articles.value = articles.value.filter(a => a.id !== articleId);
     favorites.value.delete(articleId);
     delete favoriteSnapshots.value[articleId];

@@ -46,6 +46,7 @@
             :alt="title"
             class="image-viewer-image"
             draggable="false"
+            @load="article && recent.record(article)"
           />
         </div>
       </div>
@@ -76,6 +77,7 @@
 </template>
 
 <script setup lang="ts">
+import { useRecentStore } from '@/stores/recent';
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import {
   IonModal,
@@ -114,6 +116,7 @@ interface Props {
   hasNext?: boolean;
 }
 
+const recent = useRecentStore();
 const props = defineProps<Props>();
 const auth = useAuthStore();
 

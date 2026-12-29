@@ -51,9 +51,26 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      treeshake: {
+        // Ionic Vue registers each used element via its exported defineCustomElement.
+        moduleSideEffects: [
+          { test: /@ionic\/core\/components\/ion-[\w-]+\.js$/, sideEffects: false },
+        ],
+      },
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'vue-runtime', test: /node_modules\/(?:@vue|vue|vue-router|pinia)\// },
+          ],
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
   server: {

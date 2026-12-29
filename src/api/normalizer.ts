@@ -6,7 +6,7 @@ type RawTag = {
   description?: { value: string } | null;
 };
 
-type RawArticle = {
+export type RawArticle = {
   id: string;
   title?: string;
   body?: { value: string } | null;
@@ -18,7 +18,11 @@ type RawArticle = {
   field_guidance_scale?: number | null;
   field_seed?: string | null;
   field_negative_prompt?: string | null;
-  field_image?: Array<{ uri?: { url?: string } }>;
+  field_image?: Array<{
+    uri?: { url?: string };
+    image_style_uri?: Record<string, string>;
+    links?: Record<string, { href?: string }>;
+  }>;
   field_tags?: RawTag[];
   field_model?: RawTag;
   path?: { alias?: string };
@@ -38,6 +42,15 @@ export function normalizeTag(tag: RawTag): Tag {
 export function normalizeArticle(article: RawArticle): Article {
   const image = Array.isArray(article.field_image) ? article.field_image[0] : null;
   const imageUrl = image?.uri?.url ? `${SITE_BASE}${image.uri.url}` : null;
+  // Use Drupal-provided URLs (including their image style tokens) only.
+  const preview = image?.image_style_uri?.large ?? image?.links?.large?.href;
+  let thumbnailUrl: string | undefined;
+  if (typeof preview === 'string' && preview) {
+    try {
+      const url = new URL(preview, SITE_BASE);
+      if (url.origin === new URL(SITE_BASE).origin) thumbnailUrl = url.href;
+    } catch { /* A missing or malformed derivative should not hide the image. */ }
+  }
   const tagList = Array.isArray(article.field_tags) ? article.field_tags : [];
   const modelTag = article.field_model ? normalizeTag(article.field_model) : null;
   const modelTagList = article.field_model ? [article.field_model] : [];
@@ -57,6 +70,7 @@ export function normalizeArticle(article: RawArticle): Article {
     title: article.title ?? 'Untitled',
     prompt: article.body?.value ?? '',
     imageUrl,
+    thumbnailUrl,
     imageWidth: Number.isFinite(article.field_width) ? Number(article.field_width) : null,
     imageHeight: Number.isFinite(article.field_height) ? Number(article.field_height) : null,
     steps: Number.isFinite(article.field_steps) ? Number(article.field_steps) : null,
